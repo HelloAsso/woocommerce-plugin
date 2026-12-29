@@ -5,7 +5,7 @@ Tags: helloasso, payment, association, don, billetterie
 Requires at least: 5.0
 Tested up to: 6.9
 Requires PHP: 7.2.34
-Stable tag: 1.1.5
+Stable tag: 1.1.6
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -95,6 +95,12 @@ Please report security bugs found in the source code of the helloasso plugin thr
 [youtube https://www.youtube.com/watch?v=yrv1_PIakac]
 
 == Changelog ==
+
+= 1.1.6 =
+
+* Renforcement de la sécurité du paiement en plusieurs fois : seul l'échelonnement activé par l'association (3 fois ou 12 fois) est accepté
+* La commande est mise en attente, avec une note, quand le montant payé sur HelloAsso est différent du total de la commande
+* Le paiement en 3 ou 12 fois est désormais proposé tout le mois : à partir du 28, les échéances suivantes sont prélevées le 27
 
 = 1.1.5 =
 
