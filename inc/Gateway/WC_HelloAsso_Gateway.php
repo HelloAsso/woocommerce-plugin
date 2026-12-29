@@ -798,6 +798,23 @@ class WC_HelloAsso_Gateway extends \WC_Payment_Gateway
 				'multi_12_enabled' => $this->get_option('multi_12_enabled')
 			));
 
+			// Le type de paiement vient du navigateur : le 3 fois et le 12 fois ne sont acceptés que si l'association a activé cette option précise
+			$multi_3_refused = $payment_type === 'three_times' && $this->get_option('multi_3_enabled') !== 'yes';
+			$multi_12_refused = $payment_type === 'twelve_times' && $this->get_option('multi_12_enabled') !== 'yes';
+
+			if ($multi_3_refused || $multi_12_refused) {
+				$refused_label = $multi_3_refused ? '3 fois' : '12 fois';
+
+				helloasso_log_error('Paiement en plusieurs fois refusé : option non activée', array(
+					'order_id' => $order_id,
+					'payment_type' => $payment_type
+				));
+				$order->add_order_note(sprintf('Échec HelloAsso : paiement en %s demandé alors que cette option n\'est pas activée.', $refused_label));
+				$order->save();
+				wc_add_notice(sprintf('Le paiement en %s n\'est pas disponible sur cette boutique. Veuillez choisir un autre mode de paiement.', $refused_label), 'error');
+				return array('result' => 'failure');
+			}
+
 			$order->update_meta_data('helloasso_payment_type', $payment_type === 'three_times' ? '3 fois (prochaine écheance à suivre sur HelloAsso)' : ($payment_type === 'twelve_times' ? '12 fois (prochaine écheance à suivre sur HelloAsso)' : 'une fois'));
 
 		
