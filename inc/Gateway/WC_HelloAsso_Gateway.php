@@ -50,10 +50,7 @@ class WC_HelloAsso_Gateway extends \WC_Payment_Gateway
 		$multi_3_enabled = $this->get_option('multi_3_enabled') === 'yes';
 		$multi_12_enabled = $this->get_option('multi_12_enabled') === 'yes';
 
-		$current_day = (int) current_time('j');
-		$can_show_multi_payment = $current_day <= 28;
-
-		if (($multi_3_enabled || $multi_12_enabled) && $can_show_multi_payment) {
+		if ($multi_3_enabled || $multi_12_enabled) {
 			echo '<div id="helloasso-payment-options">';
 			echo '<p><strong>Choisissez votre mode de paiement:</strong></p>';
 
@@ -574,6 +571,19 @@ class WC_HelloAsso_Gateway extends \WC_Payment_Gateway
 		return '';
 	}
 
+	// Date de l'échéance prélevée dans $months mois : même jour qu'aujourd'hui, ramené au 27 car l'API refuse les échéances après le 27.
+	// À l'heure de Paris, celle de l'API, pour viser le même « mois suivant » qu'elle.
+	private function get_installment_date($months)
+	{
+		$date = new \DateTime('now', new \DateTimeZone('Europe/Paris'));
+		$day = min((int) $date->format('j'), 27);
+
+		// Partir du 1er du mois évite que « 31 janvier + 1 mois » tombe en mars
+		$date->modify('first day of this month')->modify('+' . $months . ' month');
+
+		return $date->format('Y-m-') . sprintf('%02d', $day);
+	}
+
 	public function process_payment($order_id)
 	{
 		helloasso_log_info('Début du traitement de paiement', array(
@@ -825,9 +835,8 @@ class WC_HelloAsso_Gateway extends \WC_Payment_Gateway
 				$thirdAmount = (int) floor($totalCents / 3);
 				$firstAmount = $totalCents - $secondAmount - $thirdAmount;
 
-				$today = new \DateTime();
-				$secondDate = (clone $today)->modify('+1 month')->format('Y-m-d');
-				$thirdDate = (clone $today)->modify('+2 months')->format('Y-m-d');
+				$secondDate = $this->get_installment_date(1);
+				$thirdDate = $this->get_installment_date(2);
 
 				$data['initialAmount'] = $firstAmount;
 
@@ -855,10 +864,9 @@ class WC_HelloAsso_Gateway extends \WC_Payment_Gateway
 				$data['initialAmount'] = $firstAmount;
 
 				$data['terms'] = [];
-				$today = new \DateTime();
 
 				for ($i = 1; $i <= 11; $i++) {
-					$paymentDate = (clone $today)->modify("+$i month")->format('Y-m-d');
+					$paymentDate = $this->get_installment_date($i);
 					$data['terms'][] = [
 						'date' => $paymentDate,
 						'amount' => $monthlyAmount,
