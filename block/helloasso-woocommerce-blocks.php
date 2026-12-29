@@ -48,21 +48,18 @@ final class Helloasso_Blocks extends AbstractPaymentMethodType
 
 		$payment_choices = ['one_time'];
 
-		$current_day = (int) current_time('j');
-		$can_show_multi_payment = $current_day <= 28;
-
-		if ($multi_3_enabled && $can_show_multi_payment) {
+		if ($multi_3_enabled) {
 			$payment_choices[] = 'three_times';
 		}
-		if ($multi_12_enabled && $can_show_multi_payment) {
+		if ($multi_12_enabled) {
 			$payment_choices[] = 'twelve_times';
 		}
 
 		return [
 			'title' => $this->gateway->title,
 			'description' => $this->gateway->description,
-			'multi_3_enabled' => $multi_3_enabled && $can_show_multi_payment,
-			'multi_12_enabled' => $multi_12_enabled && $can_show_multi_payment,
+			'multi_3_enabled' => $multi_3_enabled,
+			'multi_12_enabled' => $multi_12_enabled,
 			'payment_choices' => $payment_choices
 		];
 	}
