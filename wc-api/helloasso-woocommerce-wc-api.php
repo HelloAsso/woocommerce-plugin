@@ -499,6 +499,35 @@ function validate_order($orderId, $checkoutIntentId)
 	));
 
 	if ($payment_state == 'Authorized') {
+		// order.amount.total : en centimes, toutes échéances comprises, hors contribution volontaire à HelloAsso.
+		// Comme pour la référence, on ne bloque que si le montant est présent et différent.
+		$paid_total = isset($haOrder->order->amount->total) && is_numeric($haOrder->order->amount->total) ? (int) $haOrder->order->amount->total : null;
+		$order_total = (int) round((float) $order->get_total() * 100);
+
+		if (null === $paid_total) {
+			helloasso_log_warning('Montant absent de la réponse HelloAsso, correspondance avec la commande non vérifiée', array(
+				'order_id' => $orderId,
+				'checkout_intent_id' => $checkoutIntentId
+			));
+		} elseif ($paid_total !== $order_total) {
+			helloasso_log_error('Montant payé différent du total de la commande, validation ignorée', array(
+				'order_id' => $orderId,
+				'checkout_intent_id' => $checkoutIntentId,
+				'paid_total' => $paid_total,
+				'order_total' => $order_total
+			));
+
+			// L'argent a été encaissé : l'association doit trancher. Une commande déjà en attente, payée ou remboursée garde son statut.
+			if ($order->has_status(array('pending', 'failed', 'cancelled'))) {
+				$order->update_status('on-hold', sprintf(
+					'Paiement HelloAsso autorisé, mais son montant (%s €) est différent du total de la commande (%s €). Vérifiez le paiement avant de traiter la commande.',
+					number_format($paid_total / 100, 2, ',', ' '),
+					number_format($order_total / 100, 2, ',', ' ')
+				));
+			}
+			return $order;
+		}
+
 		helloasso_log_info('Paiement autorisé - marquage de la commande comme payée', array('order_id' => $orderId));
 		$order->payment_complete();
 		if($paymentReceiptUrl){
